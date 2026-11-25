@@ -23,5 +23,9 @@ export default defineConfig({
 			outdir: './src/lib/paraglide',
 			emitTsDeclarations: true
 		})
-	]
+	],
+	server: {
+		host: true,
+		allowedHosts: ['.trycloudflare.com']
+	}
 });
