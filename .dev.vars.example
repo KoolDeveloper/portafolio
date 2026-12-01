@@ -1,0 +1,5 @@
+# Copy to .dev.vars for local development. In production use:
+#   wrangler secret put ADMIN_PASSWORD
+#   wrangler secret put SESSION_SECRET
+ADMIN_PASSWORD="change-me"
+SESSION_SECRET="a-long-random-string-at-least-32-chars"

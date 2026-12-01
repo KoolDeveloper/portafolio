@@ -6,23 +6,28 @@
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.ico';
 	import type { LayoutProps } from './$types';
-	import Header from '#lib/components/layout/Header.svelte';
-	import Footer from '#lib/components/layout/Footer.svelte';
+	import { FOOTER_ICONS, HEADER_ICONS } from '#lib/components/layout/nav.ts';
+	import PageLoader from '#lib/components/layout/PageLoader.svelte';
 
 	let { children }: LayoutProps = $props();
+
+	// Only covers the first load; client-side navigations keep the layout mounted.
+	let loading = $state(true);
 </script>
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
-<Header />
+{#if loading}
+	<!-- page.data is only readable during render on the server, so the list is built here -->
+	<PageLoader
+		icons={[...HEADER_ICONS, ...FOOTER_ICONS, ...(page.data.icons ?? [])]}
+		onfinish={() => (loading = false)}
+	/>
+{/if}
 
-<main id="main-content" class="relative min-h-screen">
-	{@render children()}
-</main>
-
-<Footer />
+{@render children()}
 
 <div style="display:none">
 	{#each locales as locale (locale)}

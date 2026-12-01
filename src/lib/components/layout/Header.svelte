@@ -7,36 +7,9 @@
 	import { resolve } from '$app/paths';
 	import { locales } from '#lib/paraglide/runtime.js';
 	import logo from '#lib/assets/logo.svg';
-
-	type AppRoute = '/' | '/skills' | '/jobs';
-
-	interface NavItem {
-		label: string;
-		path: AppRoute;
-		tag: string;
-		icon: string;
-	}
-
-	const items: readonly NavItem[] = [
-		{
-			label: 'Inicio',
-			path: '/',
-			tag: 'HOME BASE',
-			icon: 'lucide:flame'
-		},
-		{
-			label: 'Skills',
-			path: '/skills',
-			tag: 'ABILITIES',
-			icon: 'lucide:sparkles'
-		},
-		{
-			label: 'Jobs',
-			path: '/jobs',
-			tag: 'ARCHETYPES',
-			icon: 'lucide:swords'
-		}
-	];
+	import { NAV_ITEMS as items, type AppRoute, type NavItem } from './nav.ts';
+	import LanguageSwitch from './LanguageSwitch.svelte';
+	import { m } from '#lib/paraglide/messages.js';
 
 	function stripLocale(pathname: string): string {
 		const segments = pathname.split('/').filter(Boolean);
@@ -73,10 +46,6 @@
 	let dragAccum = 0;
 	let isDragGesture = false;
 
-	function getClosedOffset(): number {
-		return panelEl ? panelEl.offsetWidth : 260;
-	}
-
 	function animateStack(index: number) {
 		itemEls.forEach((el, i) => {
 			if (!el) return;
@@ -98,15 +67,17 @@
 
 	function animateDock(open: boolean, immediate = false) {
 		if (!dockEl) return;
-		const targetX = open ? 0 : getClosedOffset();
+		// The dock is exactly as wide as the panel (the toggle button hangs off its
+		// left edge), so 100% pushes the whole panel off-screen at any viewport size.
+		const targetXPercent = open ? 0 : 100;
 
 		if (immediate) {
-			gsap.set(dockEl, { x: targetX });
+			gsap.set(dockEl, { x: 0, xPercent: targetXPercent });
 			return;
 		}
 
 		gsap.to(dockEl, {
-			x: targetX,
+			xPercent: targetXPercent,
 			duration: open ? 0.42 : 0.32,
 			ease: open ? 'back.out(1.3)' : 'power3.inOut',
 			overwrite: 'auto'
@@ -131,24 +102,29 @@
 
 	function selectIndex(next: number) {
 		const len = items.length;
-		manualIndex = (((next % len) + len) % len);
+		manualIndex = ((next % len) + len) % len;
+	}
+
+	// `resolve` needs literal route IDs to type-check, hence the switch.
+	function hrefFor(path: AppRoute) {
+		switch (path) {
+			case '/':
+				return resolve('/(site)');
+			case '/skills':
+				return resolve('/(site)/skills');
+			case '/jobs':
+				return resolve('/(site)/jobs');
+			case '/projects':
+				return resolve('/(site)/projects');
+			case '/contact':
+				return resolve('/(site)/contact');
+		}
 	}
 
 	function navigateToItem(item: NavItem) {
 		manualIndex = null;
 		void toggleDrawer(false, false);
-
-		switch (item.path) {
-			case '/':
-				void goto(resolve('/'));
-				break;
-			case '/skills':
-				void goto(resolve('/skills'));
-				break;
-			case '/jobs':
-				void goto(resolve('/jobs'));
-				break;
-		}
+		void goto(hrefFor(item.path));
 	}
 
 	onMount(() => {
@@ -157,13 +133,7 @@
 			animateStack(activeIndex);
 		}, dockEl);
 
-		const handleResize = () => {
-			if (!isOpen) animateDock(false, true);
-		};
-		window.addEventListener('resize', handleResize);
-
 		return () => {
-			window.removeEventListener('resize', handleResize);
 			ctx.revert();
 		};
 	});
@@ -232,7 +202,8 @@
 			target?.tagName === 'SELECT' ||
 			target?.isContentEditable;
 
-		if (isTyping) return;
+		// Ignore shortcuts while typing or while the page loader still covers the screen.
+		if (isTyping || document.getElementById('page-loader')) return;
 
 		if (e.code === 'Space' || e.key === ' ') {
 			e.preventDefault();
@@ -289,7 +260,7 @@
 			icon={item.icon}
 			class="h-6 w-6 {isSelected || isCurrentRoute ? 'text-[#fde047]' : 'text-[#d90429]'}"
 		/>
-		<span>{item.label}</span>
+		<span>{item.label()}</span>
 	</span>
 
 	<span
@@ -306,26 +277,32 @@
 
 <header class="relative top-0 pt-2">
 	<picture class="flex items-center justify-center">
-		<a href={resolve('/')} aria-label="Inicio">
+		<a href={resolve('/(site)')} aria-label={m.nav_home()}>
 			<enhanced:img class="h-20 w-20" src={logo} alt="logo" />
 		</a>
 	</picture>
 
+	<div class="absolute top-4 right-5 z-40 sm:right-8">
+		<LanguageSwitch />
+	</div>
+
+	<!-- Inline transform keeps the dock collapsed in the SSR markup, before GSAP takes over. -->
 	<div
 		bind:this={dockEl}
-		class="fixed top-1/2 right-0 z-50 flex -translate-y-1/2 items-center will-change-transform"
+		style="transform: translateX(100%)"
+		class="fixed top-1/2 right-0 z-50 -translate-y-1/2 will-change-transform"
 	>
 		<button
 			bind:this={toggleBtnEl}
 			type="button"
 			aria-expanded={isOpen}
 			aria-controls="lateral-p5-menu"
-			aria-label={isOpen ? 'Cerrar menú lateral' : 'Abrir menú lateral'}
+			aria-label={isOpen ? m.nav_close() : m.nav_open()}
 			onclick={() => {
 				void toggleDrawer();
 			}}
 			style:clip-path="polygon(14% 0%, 100% 0%, 100% 100%, 0% 94%)"
-			class="group relative z-20 flex shrink-0 flex-col items-center gap-1.5 bg-[#09090b] py-3.5 pr-2.5 pl-4 text-white shadow-[-5px_5px_0px_#d90429] transition-colors hover:bg-[#d90429] focus-visible:ring-2 focus-visible:ring-[#fde047]"
+			class="group absolute top-1/2 right-full z-20 flex -translate-y-1/2 flex-col items-center gap-1.5 bg-[#09090b] py-3.5 pr-2.5 pl-4 text-white shadow-[-5px_5px_0px_#d90429] transition-colors hover:bg-[#d90429] focus-visible:ring-2 focus-visible:ring-[#fde047]"
 		>
 			<Icon
 				icon={isOpen ? 'lucide:chevrons-right' : 'lucide:chevrons-left'}
@@ -349,12 +326,15 @@
 		<nav
 			id="lateral-p5-menu"
 			bind:this={panelEl}
-			aria-label="Navegación lateral"
+			aria-label={m.nav_label()}
+			inert={!isOpen}
 			onpointerdown={handlePointerDown}
 			onpointermove={handlePointerMove}
 			onpointerup={handlePointerUp}
 			onpointercancel={handlePointerUp}
-			class="relative z-10 shrink-0 cursor-grab touch-none bg-[#111111]/95 py-6 pr-6 pl-8 shadow-[-10px_10px_0px_#09090b] backdrop-blur-xs outline-none select-none active:cursor-grabbing"
+			class="relative z-10 cursor-grab touch-none transition-[visibility] duration-300 {isOpen
+				? 'visible'
+				: 'invisible'} bg-[#111111]/95 py-6 pr-6 pl-8 shadow-[-10px_10px_0px_#09090b] backdrop-blur-xs outline-none select-none active:cursor-grabbing"
 		>
 			<span
 				aria-hidden="true"
@@ -367,58 +347,22 @@
 					{@const isSelected = i === activeIndex}
 					{@const isCurrentRoute = i === routeActiveIndex}
 					<li bind:this={itemEls[i]} class="origin-right">
-						{#if item.path === '/'}
-							<a
-								href={resolve('/')}
-								draggable="false"
-								aria-current={isCurrentRoute ? 'page' : undefined}
-								onclick={(e) => handleLinkClick(e, i)}
-								onmouseenter={() => {
-									manualIndex = i;
-								}}
-								class="group relative inline-flex flex-col items-end px-3.5 py-1 font-serif text-3xl font-black tracking-tight uppercase transition-colors sm:text-4xl {isSelected
-									? 'text-white'
-									: isCurrentRoute
-										? 'text-[#fde047]'
-										: 'text-[#e5e5e5]'}"
-							>
-								{@render linkContent(item, i)}
-							</a>
-						{:else if item.path === '/skills'}
-							<a
-								href={resolve('/skills')}
-								draggable="false"
-								aria-current={isCurrentRoute ? 'page' : undefined}
-								onclick={(e) => handleLinkClick(e, i)}
-								onmouseenter={() => {
-									manualIndex = i;
-								}}
-								class="group relative inline-flex flex-col items-end px-3.5 py-1 font-serif text-3xl font-black tracking-tight uppercase transition-colors sm:text-4xl {isSelected
-									? 'text-white'
-									: isCurrentRoute
-										? 'text-[#fde047]'
-										: 'text-[#e5e5e5]'}"
-							>
-								{@render linkContent(item, i)}
-							</a>
-						{:else}
-							<a
-								href={resolve('/jobs')}
-								draggable="false"
-								aria-current={isCurrentRoute ? 'page' : undefined}
-								onclick={(e) => handleLinkClick(e, i)}
-								onmouseenter={() => {
-									manualIndex = i;
-								}}
-								class="group relative inline-flex flex-col items-end px-3.5 py-1 font-serif text-3xl font-black tracking-tight uppercase transition-colors sm:text-4xl {isSelected
-									? 'text-white'
-									: isCurrentRoute
-										? 'text-[#fde047]'
-										: 'text-[#e5e5e5]'}"
-							>
-								{@render linkContent(item, i)}
-							</a>
-						{/if}
+						<a
+							href={hrefFor(item.path)}
+							draggable="false"
+							aria-current={isCurrentRoute ? 'page' : undefined}
+							onclick={(e) => handleLinkClick(e, i)}
+							onmouseenter={() => {
+								manualIndex = i;
+							}}
+							class="group relative inline-flex flex-col items-end px-3.5 py-1 font-serif text-3xl font-black tracking-tight uppercase transition-colors sm:text-4xl {isSelected
+								? 'text-white'
+								: isCurrentRoute
+									? 'text-[#fde047]'
+									: 'text-[#e5e5e5]'}"
+						>
+							{@render linkContent(item, i)}
+						</a>
 					</li>
 				{/each}
 			</ul>

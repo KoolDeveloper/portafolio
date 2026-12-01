@@ -11,11 +11,21 @@
 	--font-title: 'Metal Mania', Georgia, serif;
 	--font-quote: 'Rock Salt', cursive;
 	--font-pixeled: 'Jersey 15', sans-serif;
-	--color-background: #030C12;
-	--color-accent: #081C2A;
-	--color-text: #DCB273;
+	--color-background: #030c12;
+	--color-accent: #081c2a;
+	--color-text: #dcb273;
 	--color-cinnabar: #e63b1a;
 	--color-cream: #ffffb4;
+
+	/* Phantom palette */
+	--color-p5-red: #d90429;
+	--color-p5-red-dark: #8d0219;
+	/* Readable red for small text on dark backgrounds (error messages). */
+	--color-p5-red-light: #ff5c75;
+	--color-p5-black: #09090b;
+	--color-p5-ink: #141416;
+	--color-p5-yellow: #fde047;
+	--color-p5-white: #f5f5f4;
 }
 
 :root {
@@ -23,7 +33,7 @@
 	padding: 0;
 	box-sizing: border-box;
 	font-family: var(--font-main);
-	color: var(--color-text);
+	color: var(--color-p5-white);
 }
 
 html::-webkit-scrollbar,
@@ -43,7 +53,18 @@ body {
 	scrollbar-width: none;
 	-ms-overflow-style: none;
 	user-select: none;
-	background-color: var(--color-background);
+	background-color: var(--color-p5-black);
+	background-image: radial-gradient(rgb(217 4 41 / 0.16) 1.2px, transparent 1.7px);
+	background-size: 16px 16px;
+}
+
+/* Form fields and long text must stay selectable. */
+input,
+textarea,
+select,
+.selectable {
+	-webkit-user-select: text;
+	user-select: text;
 }
 
 h1,
@@ -53,4 +74,194 @@ h4,
 h5,
 h6 {
 	font-family: var(--font-title);
+}
+
+::selection {
+	background: var(--color-p5-red);
+	color: var(--color-p5-white);
+}
+
+@layer components {
+	/*
+	 * Jagged card: the background (::before) and the red offset "shadow" (::after)
+	 * are clipped pseudo-elements, so the content itself is never clipped.
+	 */
+	.p5-card {
+		position: relative;
+		isolation: isolate;
+		color: var(--color-p5-white);
+	}
+	.p5-card::before,
+	.p5-card::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		clip-path: polygon(0% 1.5%, 100% 0%, 99% 100%, 0.8% 97.5%);
+	}
+	.p5-card::before {
+		z-index: -1;
+		background: var(--color-p5-ink);
+	}
+	.p5-card::after {
+		z-index: -2;
+		background: var(--color-p5-red);
+		transform: translate(9px, 9px) rotate(0.6deg);
+	}
+
+	.p5-card-light {
+		color: var(--color-p5-black);
+	}
+	.p5-card-light::before {
+		background: var(--color-p5-white);
+	}
+	.p5-card-light::after {
+		background: var(--color-p5-black);
+	}
+
+	.p5-card-red::before {
+		background: var(--color-p5-red);
+	}
+	.p5-card-red::after {
+		background: var(--color-p5-black);
+	}
+
+	.p5-btn {
+		position: relative;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		padding: 0.6rem 1.6rem;
+		font-family: var(--font-title);
+		font-size: 1.15rem;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--color-p5-white);
+		background: var(--color-p5-red);
+		clip-path: polygon(5% 0%, 100% 0%, 95% 100%, 0% 100%);
+		transition:
+			transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1),
+			background-color 0.15s,
+			color 0.15s;
+		cursor: pointer;
+	}
+	.p5-btn:hover,
+	.p5-btn:focus-visible {
+		background: var(--color-p5-yellow);
+		color: var(--color-p5-black);
+		transform: rotate(-2deg) scale(1.05);
+		outline: none;
+	}
+	.p5-btn:disabled {
+		opacity: 0.6;
+		cursor: progress;
+		transform: none;
+	}
+	.p5-btn-ghost {
+		background: var(--color-p5-white);
+		color: var(--color-p5-black);
+	}
+	.p5-btn-dark {
+		background: var(--color-p5-black);
+		color: var(--color-p5-white);
+	}
+
+	/* Dark field: near-black well, red edge on the left, hard black drop shadow. */
+	.p5-input {
+		width: 100%;
+		padding: 0.65rem 0.85rem;
+		font-family: ui-sans-serif, system-ui, sans-serif;
+		font-size: 1rem;
+		color: var(--color-p5-white);
+		background: var(--color-p5-black);
+		border: 2px solid rgb(245 245 244 / 0.22);
+		border-left: 6px solid var(--color-p5-red);
+		box-shadow: 4px 4px 0 rgb(0 0 0 / 0.6);
+		/* native pickers (select, month, number spinners) render dark too */
+		color-scheme: dark;
+		transition:
+			border-color 0.15s,
+			box-shadow 0.15s,
+			transform 0.15s;
+	}
+	.p5-input::placeholder {
+		color: rgb(245 245 244 / 0.35);
+	}
+	.p5-input:hover {
+		border-color: rgb(245 245 244 / 0.4);
+		border-left-color: var(--color-p5-red);
+	}
+	.p5-input:focus {
+		outline: none;
+		border-color: var(--color-p5-yellow);
+		border-left-color: var(--color-p5-yellow);
+		box-shadow: 5px 5px 0 var(--color-p5-red);
+		transform: translate(-1px, -1px) rotate(-0.4deg);
+	}
+	.p5-input[aria-invalid='true'] {
+		border-color: var(--color-p5-red-light);
+		border-left-color: var(--color-p5-red-light);
+	}
+	.p5-input option {
+		background: var(--color-p5-ink);
+		color: var(--color-p5-white);
+	}
+
+	.p5-label {
+		display: inline-block;
+		margin-bottom: 0.5rem;
+		padding: 0.1rem 0.6rem;
+		font-family: ui-sans-serif, system-ui, sans-serif;
+		font-size: 0.72rem;
+		font-weight: 900;
+		letter-spacing: 0.2em;
+		text-transform: uppercase;
+		color: var(--color-p5-white);
+		background: var(--color-p5-red);
+		box-shadow: 3px 3px 0 var(--color-p5-black);
+		transform: skewX(-12deg);
+	}
+
+	.p5-error {
+		margin: 0.5rem 0 0;
+		font-family: ui-sans-serif, system-ui, sans-serif;
+		font-size: 0.875rem;
+		font-weight: 700;
+		color: var(--color-p5-red-light);
+	}
+
+	.p5-tag {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.35rem;
+		padding: 0.15rem 0.7rem;
+		font-family: ui-sans-serif, system-ui, sans-serif;
+		font-size: 0.7rem;
+		font-weight: 900;
+		letter-spacing: 0.22em;
+		text-transform: uppercase;
+		color: var(--color-p5-yellow);
+		background: var(--color-p5-black);
+		box-shadow: 3px 3px 0 var(--color-p5-red);
+		transform: skewX(-12deg);
+	}
+
+	.p5-chip {
+		display: inline-block;
+		padding: 0.1rem 0.55rem;
+		font-family: ui-sans-serif, system-ui, sans-serif;
+		font-size: 0.75rem;
+		font-weight: 800;
+		text-transform: uppercase;
+		letter-spacing: 0.06em;
+		color: var(--color-p5-black);
+		background: var(--color-p5-white);
+		clip-path: polygon(6% 0%, 100% 0%, 94% 100%, 0% 100%);
+	}
+
+	.p5-prose {
+		font-family: ui-sans-serif, system-ui, sans-serif;
+		line-height: 1.7;
+		white-space: pre-line;
+	}
 }
